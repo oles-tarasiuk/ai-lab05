@@ -1,0 +1,24 @@
+﻿services:
+  warehouseservice:
+    image: warehouseservice
+    build:
+      context: .
+      dockerfile: WarehouseService/Dockerfile
+
+  orderservice:
+    image: orderservice
+    build:
+      context: .
+      dockerfile: OrderService/Dockerfile
+
+  notificationservice:
+    image: notificationservice
+    build:
+      context: .
+      dockerfile: NotificationService/Dockerfile
+  apigateway:
+    image: apigateway
+    build:
+      context: .
+      dockerfile: ApiGateway/Dockerfile
+
