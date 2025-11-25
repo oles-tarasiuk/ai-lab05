@@ -1,4 +1,4 @@
-namespace NotificationManager.Models;
+namespace NotificationService.Models;
 
 public class EmailRequest
 {

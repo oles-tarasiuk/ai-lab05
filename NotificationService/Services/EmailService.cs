@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Mail;
 using Microsoft.Extensions.Options;
-using NotificationManager.Helpers;
-using NotificationManager.Models;
+using NotificationService.Helpers;
+using NotificationService.Models;
 
-namespace NotificationManager.Services;
+namespace NotificationService.Services;
 
 public class EmailService(IOptions<EmailSettings> settings)
 {

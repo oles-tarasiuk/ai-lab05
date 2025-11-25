@@ -23,6 +23,7 @@ public static class OperationMapper
             StartDateUtc = operation.StartDateUtc,
             TimeSpent = operation.TimeSpent,
             EmployeeId = userId,
-            OrderId = orderId
+            OrderId = orderId,
+            DetailId = operation.DetailId
         };
 }

@@ -92,10 +92,7 @@ namespace OrderService.Migrations
             modelBuilder.Entity("OrderService.Entities.User", b =>
                 {
                     b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -112,22 +109,6 @@ namespace OrderService.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Email = "ivan@sto.com",
-                            Telephone = "+348954395834",
-                            Username = "Ivan Mechanic"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Email = "petro@sto.com",
-                            Telephone = "+348954395834",
-                            Username = "Petro Manager"
-                        });
                 });
 
             modelBuilder.Entity("OrderService.Entities.Operation", b =>

@@ -1,6 +1,6 @@
-namespace BusinessLogic.DTOs;
+namespace NotificationService.Models;
 
-public record UserDto
+public record User
 {
     public int Id { get; set; }
 

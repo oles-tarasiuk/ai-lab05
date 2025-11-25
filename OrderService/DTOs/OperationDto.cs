@@ -1,5 +1,3 @@
-using BusinessLogic.DTOs;
-
 namespace OrderService.DTOs;
 
 public record OperationDto

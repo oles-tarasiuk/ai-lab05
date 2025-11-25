@@ -16,5 +16,5 @@ public class Order
 
     public User Customer { get; set; } = null!;
 
-    public ICollection<Operation> Operations { get; set; }
+    public ICollection<Operation> Operations { get; set; } = [];
 }

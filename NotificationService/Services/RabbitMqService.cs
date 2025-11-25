@@ -1,14 +1,12 @@
 using System.Text;
 using System.Text.Json;
-using BusinessLogic.DTOs;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NotificationManager.Helpers;
-using NotificationManager.Models;
+using NotificationService.Helpers;
+using NotificationService.Models;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
-namespace NotificationManager.Services;
+namespace NotificationService.Services;
 
 public class RabbitMqService
 {
@@ -68,14 +66,14 @@ public class RabbitMqService
         try
         {
             var json = Encoding.UTF8.GetString(ea.Body.ToArray());
-            var orderDto = JsonSerializer.Deserialize<OrderDto>(json);
-            if (orderDto == null) throw new Exception("Invalid OrderDto message");
+            var order = JsonSerializer.Deserialize<Order>(json);
+            if (order == null) throw new Exception("Invalid Order message");
 
             var isCustomer = ea.RoutingKey.Contains(".customer.");
-            var toEmail = orderDto.Customer.Email;
-            var subject = $"Оновлення замовлення #{orderDto.Id}: {orderDto.Status}";
+            var toEmail = order.Customer.Email;
+            var subject = $"Оновлення замовлення #{order.Id}: {order.Status}";
 
-            var body = EmailTemplateHelper.GetOrderEmailTemplate(orderDto, isCustomer);
+            var body = EmailTemplateHelper.GetOrderEmailTemplate(order, isCustomer);
 
             var email = new EmailRequest { To = toEmail, Subject = subject, Body = body, IsHtml = true };
             await _emailService.SendAsync(email);
@@ -96,13 +94,13 @@ public class RabbitMqService
         try
         {
             var json = Encoding.UTF8.GetString(ea.Body.ToArray());
-            var operationDto = JsonSerializer.Deserialize<OperationDto>(json);
-            if (operationDto == null) throw new Exception("Invalid OperationDto message");
+            var operation = JsonSerializer.Deserialize<Operation>(json);
+            if (operation == null) throw new Exception("Invalid Operation message");
 
-            var toEmail = operationDto.Employee.Email;
-            var subject = $"Оновлення операції #{operationDto.Id} в замовленні #{operationDto.Order.Id}";
+            var toEmail = operation.Employee.Email;
+            var subject = $"Оновлення операції #{operation.Id} в замовленні #{operation.Order.Id}";
 
-            var body = EmailTemplateHelper.GetOperationEmailTemplate(operationDto);
+            var body = EmailTemplateHelper.GetOperationEmailTemplate(operation);
 
             var email = new EmailRequest { To = toEmail, Subject = subject, Body = body, IsHtml = true };
             await _emailService.SendAsync(email);

@@ -1,24 +1,117 @@
 ﻿services:
-  warehouseservice:
-    image: warehouseservice
-    build:
-      context: .
-      dockerfile: WarehouseService/Dockerfile
-
-  orderservice:
-    image: orderservice
-    build:
-      context: .
-      dockerfile: OrderService/Dockerfile
-
-  notificationservice:
-    image: notificationservice
-    build:
-      context: .
-      dockerfile: NotificationService/Dockerfile
-  apigateway:
-    image: apigateway
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+    networks:
+      - sad_network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+        
+  rabbitmq:
+    image: rabbitmq:management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - sad_network
+    healthcheck:
+      test: [ "CMD", "rabbitmqctl", "status" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+        
+  api-gateway:
+    container_name: api-gateway
     build:
       context: .
       dockerfile: ApiGateway/Dockerfile
+    ports:
+      - "5100:8080"
+    networks:
+      - sad_network
+    depends_on:
+      - identity-service
+      - order-service
+      - warehouse-service
+  
+  warehouse-service:
+    container_name: warehouse-service
+    build:
+      context: .
+      dockerfile: WarehouseService/Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=postgres;Database=warehouse_db;User Id=postgres;Password=password;
+    ports:
+      - "5101:8080"
+    networks:
+      - sad_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  order-service:
+    container_name: order-service
+    build:
+      context: .
+      dockerfile: OrderService/Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=postgres;Database=orders_db;User Id=postgres;Password=password;
+      - WarehouseUrl=http://warehouse-service:8080
+    ports:
+      - "5102:8080"
+    networks:
+      - sad_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    container_name: notification-service
+    build:
+      context: .
+      dockerfile: NotificationService/Dockerfile
+    ports:
+      - "5103:8080"
+    networks:
+      - sad_network
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+        
+  identity-service:
+    container_name: identity-service
+    build:
+      context: .
+      dockerfile: IdentityService/Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=postgres;Database=identity_db;User Id=postgres;Password=password;
+    networks:
+      - sad_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+        
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: jaeger
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+    networks:
+      - sad_network
+
+networks:
+  sad_network:
+    driver: bridge
 

@@ -1,4 +1,4 @@
-using BusinessLogic.DTOs;
+using OrderService.DTOs;
 using OrderService.Entities;
 
 namespace OrderService.Mappers;

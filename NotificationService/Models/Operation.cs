@@ -1,8 +1,6 @@
-using BusinessLogic.DTOs;
+namespace NotificationService.Models;
 
-namespace OrderService.DTOs;
-
-public record OperationDto
+public record Operation
 {
     public int Id { get; set; }
     
@@ -12,7 +10,7 @@ public record OperationDto
 
     public float TimeSpent { get; set; }
     
-    public UserDto Employee { get; set; } = null!;
+    public User Employee { get; set; } = null!;
 
     public Order Order { get; set; } = null!;
 }

@@ -1,11 +1,11 @@
-using BusinessLogic.DTOs;
-using DataAccess.Entities;
+using NotificationService.Models;
+using OrderService.Entities;
 
-namespace NotificationManager.Helpers;
+namespace NotificationService.Helpers;
 
 public static class EmailTemplateHelper
 {
-    public static string GetOrderEmailTemplate(OrderDto order, bool isCustomer)
+    public static string GetOrderEmailTemplate(Order order, bool isCustomer)
     {
         var statusColor = order.Status switch
         {
@@ -52,7 +52,7 @@ public static class EmailTemplateHelper
         </html>";
     }
 
-    public static string GetOperationEmailTemplate(OperationDto operation)
+    public static string GetOperationEmailTemplate(Operation operation)
     {
         return $@"
         <!DOCTYPE html>

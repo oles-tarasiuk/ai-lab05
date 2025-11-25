@@ -1,4 +1,4 @@
-namespace BusinessLogic.DTOs;
+namespace OrderService.DTOs;
 
 public record UserDto
 {

@@ -17,6 +17,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Api Gateway", "Api Gateway"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApiGateway", "ApiGateway\ApiGateway.csproj", "{E10885D3-A628-4A91-AF67-D520A30ECFB8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityService", "IdentityService\IdentityService.csproj", "{3F69D88E-8B5D-4A52-970C-0221E7093B0A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,7 @@ Global
 		{A2BF5AF4-0B0B-493D-A07F-DA067862F899} = {2032D85D-2707-49C7-BF4E-7FCFE6F414A2}
 		{5B835E08-E947-4168-B342-8FC333BEC0B4} = {2032D85D-2707-49C7-BF4E-7FCFE6F414A2}
 		{E10885D3-A628-4A91-AF67-D520A30ECFB8} = {EFB31846-39B3-445E-86E1-70B2282AA275}
+		{3F69D88E-8B5D-4A52-970C-0221E7093B0A} = {2032D85D-2707-49C7-BF4E-7FCFE6F414A2}
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{EB8CB3B7-4D47-487E-93D0-DE4B47950552}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -45,5 +48,9 @@ Global
 		{E10885D3-A628-4A91-AF67-D520A30ECFB8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E10885D3-A628-4A91-AF67-D520A30ECFB8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E10885D3-A628-4A91-AF67-D520A30ECFB8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F69D88E-8B5D-4A52-970C-0221E7093B0A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F69D88E-8B5D-4A52-970C-0221E7093B0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F69D88E-8B5D-4A52-970C-0221E7093B0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F69D88E-8B5D-4A52-970C-0221E7093B0A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

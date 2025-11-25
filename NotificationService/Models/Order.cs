@@ -1,9 +1,8 @@
-using BusinessLogic.DTOs;
 using OrderService.Entities;
 
-namespace OrderService.DTOs;
+namespace NotificationService.Models;
 
-public record OrderDto
+public record Order
 {
     public int Id { get; set; }
 
@@ -15,5 +14,5 @@ public record OrderDto
 
     public OrderStatus Status { get; set; }
 
-    public UserDto Customer { get; set; } = null!;
+    public User Customer { get; set; } = null!;
 }

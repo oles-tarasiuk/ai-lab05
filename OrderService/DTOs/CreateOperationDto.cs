@@ -12,5 +12,5 @@ public class CreateOperationDto
 
     public int OrderId { get; set; }
 
-    public int Detailid { get; set; }
+    public int DetailId { get; set; }
 }

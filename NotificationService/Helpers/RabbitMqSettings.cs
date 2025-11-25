@@ -1,4 +1,4 @@
-namespace NotificationManager.Helpers;
+namespace NotificationService.Helpers;
 
 public class RabbitMqSettings
 {

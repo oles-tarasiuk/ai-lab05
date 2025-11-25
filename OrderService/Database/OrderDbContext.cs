@@ -18,9 +18,9 @@ public class OrderDbContext(DbContextOptions<OrderDbContext> options) : DbContex
             .WithMany()
             .HasForeignKey(o => o.EmployeeId);
 
-        modelBuilder.Entity<User>().HasData(
-            new User { Id = 1, Username = "Ivan Mechanic", Email = "ivan@sto.com", Telephone = "+348954395834"},
-            new User { Id = 2, Username = "Petro Manager", Email = "petro@sto.com", Telephone = "+348954395834" }
-        );
+        // Configure User entity to allow manual ID assignment (for syncing with IdentityService)
+        modelBuilder.Entity<User>()
+            .Property(u => u.Id)
+            .ValueGeneratedNever();
     }
 }
