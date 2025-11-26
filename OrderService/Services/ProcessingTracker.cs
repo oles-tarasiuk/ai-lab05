@@ -15,21 +15,20 @@ public class ProcessingTracker
             _processingInfo[orderId] = new ProcessingInfo
             {
                 OrderId = orderId,
-                StartTime = DateTime.UtcNow,
+                StartedAt = DateTime.UtcNow,
                 IsCompleted = false
             };
         }
     }
 
-    public void CompleteProcessing(int orderId, double processingDurationMs)
+    public void CompleteProcessing(int orderId, DateTime receivedAt)
     {
         lock (_lock)
         {
             if (_processingInfo.TryGetValue(orderId, out var info))
             {
                 info.IsCompleted = true;
-                info.ProcessingDurationMs = processingDurationMs;
-                info.CompletionTime = DateTime.UtcNow;
+                info.ReceivedAt = receivedAt;
             }
         }
     }
@@ -69,9 +68,8 @@ public class ProcessingTracker
 public class ProcessingInfo
 {
     public int OrderId { get; set; }
-    public DateTime StartTime { get; set; }
-    public DateTime? CompletionTime { get; set; }
+    public DateTime StartedAt { get; set; }
+    public DateTime? ReceivedAt { get; set; }
     public bool IsCompleted { get; set; }
-    public double ProcessingDurationMs { get; set; }
 }
 

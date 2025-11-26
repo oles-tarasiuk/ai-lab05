@@ -51,7 +51,7 @@ public class WarehouseHttpClient : IWarehouseHttpClient
                 // Try to parse processing time from response
                 try
                 {
-                    var responseObj = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(responseBody);
+                    var responseObj = JsonSerializer.Deserialize<JsonElement>(responseBody);
                     if (responseObj.TryGetProperty("ProcessingDurationMs", out var processingTime))
                     {
                         return true; // Processing time will be extracted by caller

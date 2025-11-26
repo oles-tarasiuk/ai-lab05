@@ -6,9 +6,6 @@ using RabbitMQ.Client.Events;
 
 namespace OrderService.Services;
 
-/// <summary>
-/// Temporary consumer for tracking RabbitMQ processing completion during comparison tests
-/// </summary>
 public class ProcessingCompletionConsumer : IDisposable
 {
     private readonly ProcessingTracker _tracker;
@@ -61,10 +58,10 @@ public class ProcessingCompletionConsumer : IDisposable
                     {
                         _tracker.CompleteProcessing(
                             completionEvent.OrderId,
-                            completionEvent.ProcessingDurationMs);
+                            completionEvent.ReceivedAt);
                         
                         _logger.LogInformation("[ProcessingTracker] Received completion for Order {OrderId}, processing: {Duration}ms",
-                            completionEvent.OrderId, completionEvent.ProcessingDurationMs);
+                            completionEvent.OrderId, completionEvent.ReceivedAt);
                     }
 
                     _channel?.BasicAck(ea.DeliveryTag, false);
