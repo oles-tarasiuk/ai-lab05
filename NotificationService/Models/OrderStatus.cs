@@ -1,4 +1,4 @@
-namespace OrderService.Entities;
+namespace NotificationService.Models;
 
 public enum OrderStatus
 {

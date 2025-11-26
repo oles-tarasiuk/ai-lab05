@@ -1,5 +1,6 @@
 ﻿services:
   postgres:
+    container_name: postgres
     image: postgres:16
     environment:
       POSTGRES_USER: postgres
@@ -15,6 +16,7 @@
       retries: 5
         
   rabbitmq:
+    container_name: rabbitmq
     image: rabbitmq:management
     ports:
       - "5672:5672"
@@ -114,4 +116,3 @@
 networks:
   sad_network:
     driver: bridge
-

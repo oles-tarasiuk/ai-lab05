@@ -6,7 +6,12 @@ using OrderService.Mappers;
 
 namespace OrderService.Services;
 
-public class WorkOrderService(OrderDbContext context, IRabbitMqProducer producer, ILogger<WorkOrderService> logger)
+public class WorkOrderService(
+    OrderDbContext context, 
+    IRabbitMqProducer producer, 
+    IWarehouseHttpClient? warehouseHttpClient,
+    IConfiguration configuration,
+    ILogger<WorkOrderService> logger)
 {
     public async Task<OrderDto> CreateOrderAsync(CreateOrderDto dto, string username, string email, CancellationToken cancellationToken = default)
     {
@@ -56,6 +61,45 @@ public class WorkOrderService(OrderDbContext context, IRabbitMqProducer producer
         await context.SaveChangesAsync(cancellationToken);
 
         producer.Publish("notification.email.order.updated", order.ToDto());
+
+        // Notify warehouse service when order is completed
+        // Supports both RabbitMQ (event-driven) and REST API approaches
+        if (orderStatus == OrderStatus.Completed)
+        {
+            var usedParts = order.Operations
+                .Select(op => op.DetailId)
+                .Distinct()
+                .ToList();
+
+            var orderCompletedEvent = new OrderCompletedEvent
+            {
+                OrderId = order.Id,
+                UsedParts = usedParts
+            };
+
+            // Choose communication method based on configuration
+            var useRestApi = configuration.GetValue<bool>("WarehouseService:UseRestApi", false);
+            
+            if (useRestApi && warehouseHttpClient != null)
+            {
+                // REST API approach (synchronous)
+                logger.LogInformation("[REST API] Notifying warehouse service about completed order {OrderId}", order.Id);
+                var success = await warehouseHttpClient.NotifyOrderCompletedAsync(orderCompletedEvent, cancellationToken);
+                if (!success)
+                {
+                    logger.LogWarning("[REST API] Failed to notify warehouse service, falling back to RabbitMQ");
+                    // Fallback to RabbitMQ if REST API fails
+                    producer.Publish("order.completed", orderCompletedEvent);
+                }
+            }
+            else
+            {
+                // RabbitMQ approach (event-driven, asynchronous)
+                logger.LogInformation("[RabbitMQ] Publishing order.completed event for Order {OrderId} with {Count} used parts", 
+                    order.Id, usedParts.Count);
+                producer.Publish("order.completed", orderCompletedEvent);
+            }
+        }
 
         return order.ToDto();
     }

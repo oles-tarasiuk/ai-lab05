@@ -75,6 +75,22 @@
         "AuthenticationProviderKey": "MyJwtKey",
         "AllowedScopes": []
       }
+    },
+    {
+      "UpstreamPathTemplate": "/comparison/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
+      "DownstreamPathTemplate": "/api/comparison/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "order-service",
+          "Port": 8080
+        }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "MyJwtKey",
+        "AllowedScopes": []
+      }
     }
   ],
   "GlobalConfiguration": {

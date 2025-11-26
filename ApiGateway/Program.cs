@@ -26,11 +26,17 @@ builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource
         .AddService(serviceName: "api-gateway", serviceVersion: "1.0.0"))
     .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
+        .AddAspNetCoreInstrumentation(options =>
+        {
+            options.RecordException = true;
+        })
+        .AddHttpClientInstrumentation(options =>
+        {
+            options.RecordException = true;
+        })
         .AddOtlpExporter(options =>
         {
-            options.Endpoint = new Uri(builder.Configuration["OpenTelemetry:OtlpEndpoint"] ?? "http://localhost:4317");
+            options.Endpoint = new Uri("http://jaeger:4317");
         }));
 
 builder.Services.AddOcelot(builder.Configuration);

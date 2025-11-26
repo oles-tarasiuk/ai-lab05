@@ -11,15 +11,20 @@ public class OrderCompletedConsumer : BackgroundService
 {
     private readonly IConfiguration _configuration;
     private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger<OrderCompletedConsumer> _logger;
     private IConnection _connection;
     private IModel _channel;
     private const string ExchangeName = "notifications"; 
     private const string QueueName = "warehouse_stock_update_queue";
 
-    public OrderCompletedConsumer(IConfiguration configuration, IServiceProvider serviceProvider)
+    public OrderCompletedConsumer(
+        IConfiguration configuration, 
+        IServiceProvider serviceProvider,
+        ILogger<OrderCompletedConsumer> logger)
     {
         _configuration = configuration;
         _serviceProvider = serviceProvider;
+        _logger = logger;
     }
 
     private void InitializeRabbitMq()
@@ -50,10 +55,11 @@ public class OrderCompletedConsumer : BackgroundService
 
         consumer.Received += async (model, ea) =>
         {
+            var receiveTime = DateTime.UtcNow;
             var body = ea.Body.ToArray();
             var message = Encoding.UTF8.GetString(body);
             
-            Console.WriteLine($"[Warehouse] Received event: {message}");
+            _logger.LogInformation("[RabbitMQ] Received event: {Message}", message);
 
             try
             {
@@ -61,14 +67,45 @@ public class OrderCompletedConsumer : BackgroundService
                 
                 if (eventData != null && eventData.UsedParts.Any())
                 {
+                    var processingStart = DateTime.UtcNow;
                     await UpdateStockAsync(eventData.UsedParts);
+                    var processingDuration = (DateTime.UtcNow - processingStart).TotalMilliseconds;
+                    
+                    _logger.LogInformation("[RabbitMQ] Order {OrderId} processed in {Duration}ms", 
+                        eventData.OrderId, processingDuration);
+                    
+                    // Publish completion event for comparison tracking
+                    try
+                    {
+                        var completionEvent = new
+                        {
+                            OrderId = eventData.OrderId,
+                            ProcessingDurationMs = processingDuration,
+                            CompletedAt = DateTime.UtcNow
+                        };
+                        
+                        var completionJson = JsonSerializer.Serialize(completionEvent);
+                        var completionBody = Encoding.UTF8.GetBytes(completionJson);
+                        
+                        _channel.BasicPublish(
+                            exchange: ExchangeName,
+                            routingKey: "order.processing.completed",
+                            basicProperties: null,
+                            body: completionBody);
+                        
+                        _logger.LogInformation("[RabbitMQ] Published completion event for Order {OrderId}", eventData.OrderId);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "[RabbitMQ] Failed to publish completion event for Order {OrderId}", eventData.OrderId);
+                    }
                 }
 
                 _channel.BasicAck(ea.DeliveryTag, multiple: false);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Warehouse] Error processing message: {ex.Message}");
+                _logger.LogError(ex, "[RabbitMQ] Error processing message: {Message}", ex.Message);
                 _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: false);
             }
         };
@@ -88,12 +125,13 @@ public class OrderCompletedConsumer : BackgroundService
             var detail = await dbContext.Details.FindAsync(partId);
             if (detail != null)
             {
-                detail.Quantity -= 1; 
-                Console.WriteLine($"[Warehouse] Decreased stock for Part #{detail.Id}. New Quantity: {detail.Quantity}");
+                detail.Quantity -= 1;
+                _logger.LogInformation("[RabbitMQ] Decreased stock for Part #{PartId}. New Quantity: {Quantity}", 
+                    detail.Id, detail.Quantity);
             }
             else
             {
-                Console.WriteLine($"[Warehouse] Part #{partId} not found during stock update.");
+                _logger.LogWarning("[RabbitMQ] Part #{PartId} not found", partId);
             }
         }
 

@@ -22,14 +22,31 @@ builder.Services.AddScoped<OperationsService>();
 builder.Services.AddScoped<WorkOrderService>();
 
 builder.Services.AddSingleton<IRabbitMqProducer, RabbitMqProducer>();
+builder.Services.AddScoped<IWarehouseHttpClient, WarehouseHttpClient>();
+builder.Services.AddSingleton<ProcessingTracker>();
+builder.Services.AddSingleton<ProcessingCompletionConsumer>();
 
 // OpenTelemetry configuration
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource
         .AddService(serviceName: "order-service", serviceVersion: "1.0.0"))
     .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
+        .AddAspNetCoreInstrumentation(options =>
+        {
+            options.RecordException = true;
+        })
+        .AddHttpClientInstrumentation(options =>
+        {
+            options.RecordException = true;
+        })
+        .AddEntityFrameworkCoreInstrumentation(options =>
+        {
+            options.SetDbStatementForText = true;
+            options.EnrichWithIDbCommand = (activity, command) =>
+            {
+                activity.SetTag("db.command.text", command.CommandText);
+            };
+        })
         .AddOtlpExporter(options =>
         {
             options.Endpoint = new Uri("http://jaeger:4317");

@@ -9,27 +9,20 @@ namespace WarehouseService.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class DetailsController : ControllerBase
+public class DetailsController(WarehouseDbContext context) : ControllerBase
 {
-    private readonly WarehouseDbContext _context;
-
-    public DetailsController(WarehouseDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpGet]
     [Authorize(Roles = "Admin,Worker")]
     public async Task<ActionResult<IEnumerable<Detail>>> GetDetails()
     {
-        return await _context.Details.ToListAsync();
+        return await context.Details.ToListAsync();
     }
 
     [HttpGet("{id}")]
     [Authorize(Roles = "Admin,Worker")]
     public async Task<ActionResult<Detail>> GetPart(int id)
     {
-        var part = await _context.Details.FindAsync(id);
+        var part = await context.Details.FindAsync(id);
 
         if (part == null)
         {
@@ -44,7 +37,7 @@ public class DetailsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<Detail>> GetPartInternal(int id)
     {
-        var part = await _context.Details.FindAsync(id);
+        var part = await context.Details.FindAsync(id);
 
         if (part == null)
         {
@@ -58,8 +51,8 @@ public class DetailsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<Detail>> CreatePart(Detail part)
     {
-        _context.Details.Add(part);
-        await _context.SaveChangesAsync();
+        context.Details.Add(part);
+        await context.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetPart), new { id = part.Id }, part);
     }

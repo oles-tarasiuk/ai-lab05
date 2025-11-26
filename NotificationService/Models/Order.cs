@@ -1,5 +1,3 @@
-using OrderService.Entities;
-
 namespace NotificationService.Models;
 
 public record Order

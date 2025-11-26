@@ -8,38 +8,48 @@ using RabbitMQ.Client.Events;
 
 namespace NotificationService.Services;
 
-public class RabbitMqService
+public class RabbitMqBackgroundService(
+    IOptions<RabbitMqSettings> settings,
+    EmailService emailService,
+    ILogger<RabbitMqBackgroundService> logger)
+    : BackgroundService
 {
-    private readonly IModel _channel;
-    private readonly EmailService _emailService;
-    private readonly ILogger<RabbitMqService> _logger;
+    private readonly RabbitMqSettings _settings = settings.Value;
+    private IConnection? _connection;
+    private IModel? _channel;
 
-    public RabbitMqService(
-        IOptions<RabbitMqSettings> settings,
-        EmailService emailService,
-        ILogger<RabbitMqService> logger)
+    public override Task StartAsync(CancellationToken cancellationToken)
     {
-        var settings1 = settings.Value;
-        _emailService = emailService;
-        _logger = logger;
-
         var factory = new ConnectionFactory()
         {
-            HostName = settings1.HostName,
-            Port = settings1.Port,
-            UserName = settings1.UserName,
-            Password = settings1.Password,
-            VirtualHost = settings1.VirtualHost
+            HostName = _settings.HostName,
+            Port = _settings.Port,
+            UserName = _settings.UserName,
+            Password = _settings.Password,
+            VirtualHost = _settings.VirtualHost,
+            DispatchConsumersAsync = true
         };
 
-        var connection = factory.CreateConnection();
-        _channel = connection.CreateModel();
+        try 
+        {
+            _connection = factory.CreateConnection();
+            _channel = _connection.CreateModel();
+            
+            InitializeQueues();
+            logger.LogInformation("RabbitMQ connection established.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to connect to RabbitMQ.");
+        }
 
-        InitializeQueues();
+        return base.StartAsync(cancellationToken);
     }
 
     private void InitializeQueues()
     {
+        if (_channel == null) return;
+
         _channel.ExchangeDeclare("notifications", ExchangeType.Topic, true);
 
         _channel.QueueDeclare("order_queue", true, false, false);
@@ -49,69 +59,104 @@ public class RabbitMqService
         _channel.QueueBind("operation_queue", "notifications", "notification.email.operation.#");
     }
 
-    public void StartConsuming()
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var orderConsumer = new EventingBasicConsumer(_channel);
-        orderConsumer.Received += (model, ea) => _ = ProcessOrderUpdate(ea);
-        _channel.BasicConsume("order_queue", false, orderConsumer);
+        if (_channel == null) return Task.CompletedTask;
 
-        var operationConsumer = new EventingBasicConsumer(_channel);
-        operationConsumer.Received += (model, ea) => _ = ProcessOperationUpdate(ea);
-        _channel.BasicConsume("operation_queue", false, operationConsumer);
+        stoppingToken.ThrowIfCancellationRequested();
+
+        var consumer = new AsyncEventingBasicConsumer(_channel);
+        
+        consumer.Received += async (model, ea) => 
+        {
+            var routingKey = ea.RoutingKey;
+            
+            if (routingKey.Contains("order"))
+            {
+                await ProcessOrderUpdate(ea);
+            }
+            else if (routingKey.Contains("operation"))
+            {
+                await ProcessOperationUpdate(ea);
+            }
+        };
+
+        _channel.BasicConsume("order_queue", false, consumer);
+        _channel.BasicConsume("operation_queue", false, consumer);
+
+        return Task.CompletedTask;
     }
 
     private async Task ProcessOrderUpdate(BasicDeliverEventArgs ea)
     {
-        _logger.LogInformation("Processing order update");
+        logger.LogInformation("Processing order update");
         try
         {
             var json = Encoding.UTF8.GetString(ea.Body.ToArray());
+            
             var order = JsonSerializer.Deserialize<Order>(json);
             if (order == null) throw new Exception("Invalid Order message");
 
             var isCustomer = ea.RoutingKey.Contains(".customer.");
-            var toEmail = order.Customer.Email;
-            var subject = $"Оновлення замовлення #{order.Id}: {order.Status}";
-
-            var body = EmailTemplateHelper.GetOrderEmailTemplate(order, isCustomer);
-
-            var email = new EmailRequest { To = toEmail, Subject = subject, Body = body, IsHtml = true };
-            await _emailService.SendAsync(email);
+            var toEmail = order.Customer?.Email; 
+            
+            if (!string.IsNullOrEmpty(toEmail))
+            {
+                var subject = $"Оновлення замовлення #{order.Id}: {order.Status}";
+                var body = EmailTemplateHelper.GetOrderEmailTemplate(order, isCustomer);
+                var email = new EmailRequest { To = toEmail, Subject = subject, Body = body, IsHtml = true };
+                
+                await emailService.SendAsync(email);
+                logger.LogInformation("Email sent to {Email}", toEmail);
+            }
+            else
+            {
+                logger.LogWarning("Email not sent: Customer email is missing.");
+            }
 
             _channel.BasicAck(ea.DeliveryTag, false);
-            _logger.LogInformation("Order update processed and email sent to {Email}", toEmail);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing order update");
-            _channel.BasicNack(ea.DeliveryTag, false, true);
+            logger.LogError(ex, "Error processing order update");
+            _channel.BasicNack(ea.DeliveryTag, false, false); // false = не повертати в чергу, щоб уникнути циклу
         }
     }
     
     private async Task ProcessOperationUpdate(BasicDeliverEventArgs ea)
     {
-        _logger.LogInformation("Processing operation update");
+        logger.LogInformation("Processing operation update");
         try
         {
             var json = Encoding.UTF8.GetString(ea.Body.ToArray());
             var operation = JsonSerializer.Deserialize<Operation>(json);
             if (operation == null) throw new Exception("Invalid Operation message");
 
-            var toEmail = operation.Employee.Email;
-            var subject = $"Оновлення операції #{operation.Id} в замовленні #{operation.Order.Id}";
-
-            var body = EmailTemplateHelper.GetOperationEmailTemplate(operation);
-
-            var email = new EmailRequest { To = toEmail, Subject = subject, Body = body, IsHtml = true };
-            await _emailService.SendAsync(email);
+            var toEmail = operation.Employee?.Email;
+            
+            if (!string.IsNullOrEmpty(toEmail))
+            {
+                var subject = $"Оновлення операції #{operation.Id} в замовленні #{operation.Order?.Id}";
+                var body = EmailTemplateHelper.GetOperationEmailTemplate(operation);
+                var email = new EmailRequest { To = toEmail, Subject = subject, Body = body, IsHtml = true };
+                
+                await emailService.SendAsync(email);
+                logger.LogInformation("Email sent to {Email}", toEmail);
+            }
 
             _channel.BasicAck(ea.DeliveryTag, false);
-            _logger.LogInformation("Operation update processed and email sent to {Email}", toEmail);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing operation update");
-            _channel.BasicNack(ea.DeliveryTag, false, true);
+            logger.LogError(ex, "Error processing operation update");
+            _channel.BasicNack(ea.DeliveryTag, false, false);
         }
+    }
+
+    public override Task StopAsync(CancellationToken cancellationToken)
+    {
+        _channel?.Close();
+        _connection?.Close();
+        return base.StopAsync(cancellationToken);
     }
 }

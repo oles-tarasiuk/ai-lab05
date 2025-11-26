@@ -1,8 +1,5 @@
-
 using Microsoft.EntityFrameworkCore;
 using IdentityService.Database;
-using System.Security.Cryptography;
-using System.Text;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
@@ -19,11 +16,25 @@ builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource
         .AddService(serviceName: "identity-service", serviceVersion: "1.0.0"))
     .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
+        .AddAspNetCoreInstrumentation(options =>
+        {
+            options.RecordException = true;
+        })
+        .AddHttpClientInstrumentation(options =>
+        {
+            options.RecordException = true;
+        })
+        .AddEntityFrameworkCoreInstrumentation(options =>
+        {
+            options.SetDbStatementForText = true;
+            options.EnrichWithIDbCommand = (activity, command) =>
+            {
+                activity.SetTag("db.command.text", command.CommandText);
+            };
+        })
         .AddOtlpExporter(options =>
         {
-            options.Endpoint = new Uri(builder.Configuration["OpenTelemetry:OtlpEndpoint"] ?? "http://localhost:4317");
+            options.Endpoint = new Uri("http://jaeger:4317");
         }));
 
 var app = builder.Build();
@@ -54,14 +65,14 @@ static void SeedUsers(IdentityDbContext context)
         new IdentityService.Entities.User
         {
             Username = "customer1",
-            Email = "customer1@example.com",
+            Email = "oles.tarasiuk.pz.2022@lpnu.ua",
             PasswordHash = IdentityService.Helpers.PasswordHasher.HashPassword("password123"),
             Role = "Customer"
         },
         new IdentityService.Entities.User
         {
             Username = "worker1",
-            Email = "worker1@example.com",
+            Email = "otarasuk9@gmail.com",
             PasswordHash = IdentityService.Helpers.PasswordHasher.HashPassword("password123"),
             Role = "Worker"
         },
