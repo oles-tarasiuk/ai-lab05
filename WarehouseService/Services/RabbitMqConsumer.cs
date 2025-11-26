@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using OpenTelemetry.Context.Propagation;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using WarehouseService.Database;
@@ -16,6 +18,8 @@ public class OrderCompletedConsumer : BackgroundService
     private IModel _channel;
     private const string ExchangeName = "notifications"; 
     private const string QueueName = "warehouse_stock_update_queue";
+    
+    private static readonly ActivitySource ActivitySource = new("SAD.Messaging");
 
     public OrderCompletedConsumer(
         IConfiguration configuration, 
@@ -55,7 +59,15 @@ public class OrderCompletedConsumer : BackgroundService
 
         consumer.Received += async (model, ea) =>
         {
-            var receiveTime = DateTime.UtcNow;
+            var receivedAt = DateTime.UtcNow;
+            var parentContext = Propagators.DefaultTextMapPropagator.Extract(default, ea.BasicProperties, ExtractTraceContextFromBasicProperties);
+
+            using var activity = ActivitySource.StartActivity($"Process {ea.RoutingKey}", ActivityKind.Consumer, parentContext.ActivityContext);
+
+            activity?.SetTag("messaging.system", "rabbitmq");
+            activity?.SetTag("messaging.destination_kind", "topic");
+            activity?.SetTag("messaging.rabbitmq.routing_key", ea.RoutingKey);
+            
             var body = ea.Body.ToArray();
             var message = Encoding.UTF8.GetString(body);
             
@@ -67,21 +79,14 @@ public class OrderCompletedConsumer : BackgroundService
                 
                 if (eventData != null && eventData.UsedParts.Any())
                 {
-                    var processingStart = DateTime.UtcNow;
                     await UpdateStockAsync(eventData.UsedParts);
-                    var processingDuration = (DateTime.UtcNow - processingStart).TotalMilliseconds;
                     
-                    _logger.LogInformation("[RabbitMQ] Order {OrderId} processed in {Duration}ms", 
-                        eventData.OrderId, processingDuration);
-                    
-                    // Publish completion event for comparison tracking
                     try
                     {
                         var completionEvent = new
                         {
                             OrderId = eventData.OrderId,
-                            ProcessingDurationMs = processingDuration,
-                            CompletedAt = DateTime.UtcNow
+                            ReceivedAt = receivedAt
                         };
                         
                         var completionJson = JsonSerializer.Serialize(completionEvent);
@@ -136,6 +141,23 @@ public class OrderCompletedConsumer : BackgroundService
         }
 
         await dbContext.SaveChangesAsync();
+    }
+    
+    private string?[] ExtractTraceContextFromBasicProperties(IBasicProperties props, string key)
+    {
+        try
+        {
+            if (props.Headers != null && props.Headers.TryGetValue(key, out var value))
+            {
+                return [value is byte[] bytes ? Encoding.UTF8.GetString(bytes) : value.ToString()];
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to extract trace context: {Key}", key);
+        }
+
+        return [];
     }
     
     public override void Dispose()

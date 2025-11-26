@@ -17,6 +17,7 @@ builder.Services.AddOpenTelemetry()
     .WithTracing(tracing => tracing
         .AddAspNetCoreInstrumentation(options => { options.RecordException = true; })
         .AddHttpClientInstrumentation(options => { options.RecordException = true; })
+        .AddSource("SAD.Messaging")
         .AddOtlpExporter(options => { options.Endpoint = new Uri("http://jaeger:4317"); }));
 
 var app = builder.Build();

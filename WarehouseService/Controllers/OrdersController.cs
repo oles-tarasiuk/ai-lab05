@@ -10,17 +10,13 @@ namespace WarehouseService.Controllers;
 [Route("api/[controller]")]
 public class OrdersController(WarehouseDbContext context, ILogger<OrdersController> logger) : ControllerBase
 {
-    /// <summary>
-    /// REST API endpoint for order completion (alternative to RabbitMQ event-driven approach)
-    /// This endpoint updates stock when an order is completed
-    /// </summary>
     [HttpPost("completed")]
-    [AllowAnonymous] // Internal service-to-service call
+    [AllowAnonymous]
     public async Task<ActionResult> HandleOrderCompleted([FromBody] OrderCompletedEvent orderEvent)
     {
-        var startTime = DateTime.UtcNow;
         logger.LogInformation("[REST API] Received order completion for Order {OrderId}", orderEvent.OrderId);
 
+        var receivedAt = DateTime.UtcNow;
         try
         {
             if (orderEvent.UsedParts == null || !orderEvent.UsedParts.Any())
@@ -29,8 +25,6 @@ public class OrdersController(WarehouseDbContext context, ILogger<OrdersControll
                 return Ok(new { Message = "No parts to update", OrderId = orderEvent.OrderId });
             }
 
-            var processingStart = DateTime.UtcNow;
-            
             foreach (var partId in orderEvent.UsedParts)
             {
                 var detail = await context.Details.FindAsync(partId);
@@ -48,18 +42,11 @@ public class OrdersController(WarehouseDbContext context, ILogger<OrdersControll
 
             await context.SaveChangesAsync();
             
-            var processingDuration = (DateTime.UtcNow - processingStart).TotalMilliseconds;
-            var totalDuration = (DateTime.UtcNow - startTime).TotalMilliseconds;
-            
-            logger.LogInformation("[REST API] Order {OrderId} processed in {TotalMs}ms (processing: {ProcessingMs}ms)", 
-                orderEvent.OrderId, totalDuration, processingDuration);
-
             return Ok(new 
             { 
                 Message = "Stock updated successfully", 
                 OrderId = orderEvent.OrderId,
-                TotalDurationMs = totalDuration,
-                ProcessingDurationMs = processingDuration
+                ReceivedAt = receivedAt
             });
         }
         catch (Exception ex)

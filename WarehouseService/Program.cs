@@ -38,6 +38,7 @@ builder.Services.AddOpenTelemetry()
                 activity.SetTag("db.command.text", command.CommandText);
             };
         })
+        .AddSource("SAD.Messaging")
         .AddOtlpExporter(options =>
         {
             options.Endpoint = new Uri("http://jaeger:4317");

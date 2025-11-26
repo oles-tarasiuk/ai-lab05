@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using NotificationService.Helpers;
 using NotificationService.Models;
+using OpenTelemetry.Context.Propagation;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -17,6 +19,8 @@ public class RabbitMqBackgroundService(
     private readonly RabbitMqSettings _settings = settings.Value;
     private IConnection? _connection;
     private IModel? _channel;
+    
+    private static readonly ActivitySource ActivitySource = new("SAD.Messaging");
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {
@@ -69,6 +73,14 @@ public class RabbitMqBackgroundService(
         
         consumer.Received += async (model, ea) => 
         {
+            var parentContext = Propagators.DefaultTextMapPropagator.Extract(default, ea.BasicProperties, ExtractTraceContextFromBasicProperties);
+
+            using var activity = ActivitySource.StartActivity($"Process {ea.RoutingKey}", ActivityKind.Consumer, parentContext.ActivityContext);
+
+            activity?.SetTag("messaging.system", "rabbitmq");
+            activity?.SetTag("messaging.destination_kind", "topic");
+            activity?.SetTag("messaging.rabbitmq.routing_key", ea.RoutingKey);
+            
             var routingKey = ea.RoutingKey;
             
             if (routingKey.Contains("order"))
@@ -153,6 +165,24 @@ public class RabbitMqBackgroundService(
         }
     }
 
+    private IEnumerable<string> ExtractTraceContextFromBasicProperties(IBasicProperties props, string key)
+    {
+        try
+        {
+            if (props.Headers != null && props.Headers.TryGetValue(key, out var value))
+            {
+                var bytes = value as byte[];
+                return new[] { bytes != null ? Encoding.UTF8.GetString(bytes) : value.ToString() };
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to extract trace context: {Key}", key);
+        }
+
+        return Enumerable.Empty<string>();
+    }
+    
     public override Task StopAsync(CancellationToken cancellationToken)
     {
         _channel?.Close();
