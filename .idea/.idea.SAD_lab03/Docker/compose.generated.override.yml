@@ -2,7 +2,7 @@
 services:
   api-gateway:
     build:
-      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03"
+      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03"
       dockerfile: "ApiGateway/Dockerfile"
       target: "base"
     command: []
@@ -15,13 +15,32 @@ services:
     image: "apigateway:dev"
     ports: []
     volumes:
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03/ApiGateway:/app:rw"
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03:/src:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03/ApiGateway:/app:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03:/src:rw"
+    - "/Users/eltso/.nuget/packages:/home/app/.nuget/packages"
+    working_dir: "/app"
+  feedback-service:
+    build:
+      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03"
+      dockerfile: "FeedbackService/Dockerfile"
+      target: "base"
+    command: []
+    entrypoint:
+    - "dotnet"
+    - "/app/bin/Debug/net10.0/FeedbackService.dll"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      DOTNET_USE_POLLING_FILE_WATCHER: "true"
+    image: "feedbackservice:dev"
+    ports: []
+    volumes:
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03/FeedbackService:/app:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03:/src:rw"
     - "/Users/eltso/.nuget/packages:/home/app/.nuget/packages"
     working_dir: "/app"
   identity-service:
     build:
-      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03"
+      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03"
       dockerfile: "IdentityService/Dockerfile"
       target: "base"
     command: []
@@ -34,13 +53,13 @@ services:
     image: "identityservice:dev"
     ports: []
     volumes:
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03/IdentityService:/app:rw"
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03:/src:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03/IdentityService:/app:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03:/src:rw"
     - "/Users/eltso/.nuget/packages:/home/app/.nuget/packages"
     working_dir: "/app"
   notification-service:
     build:
-      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03"
+      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03"
       dockerfile: "NotificationService/Dockerfile"
       target: "base"
     command: []
@@ -53,13 +72,13 @@ services:
     image: "notificationservice:dev"
     ports: []
     volumes:
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03/NotificationService:/app:rw"
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03:/src:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03/NotificationService:/app:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03:/src:rw"
     - "/Users/eltso/.nuget/packages:/home/app/.nuget/packages"
     working_dir: "/app"
   order-service:
     build:
-      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03"
+      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03"
       dockerfile: "OrderService/Dockerfile"
       target: "base"
     command: []
@@ -72,13 +91,13 @@ services:
     image: "orderservice:dev"
     ports: []
     volumes:
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03/OrderService:/app:rw"
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03:/src:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03/OrderService:/app:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03:/src:rw"
     - "/Users/eltso/.nuget/packages:/home/app/.nuget/packages"
     working_dir: "/app"
   warehouse-service:
     build:
-      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03"
+      context: "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03"
       dockerfile: "WarehouseService/Dockerfile"
       target: "base"
     command: []
@@ -91,7 +110,7 @@ services:
     image: "warehouseservice:dev"
     ports: []
     volumes:
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03/WarehouseService:/app:rw"
-    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/SAD_lab03:/src:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03/WarehouseService:/app:rw"
+    - "/Users/eltso/Uni/sem7/SAD/labs/lab03/project/SAD_lab03:/src:rw"
     - "/Users/eltso/.nuget/packages:/home/app/.nuget/packages"
     working_dir: "/app"

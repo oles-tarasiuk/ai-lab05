@@ -39,6 +39,7 @@ public static class EmailTemplateHelper
         var costSection = "";
         if (order.Status == OrderStatus.Completed)
         {
+            var feedbackLink = $"http://localhost:5100/feedback?orderId={order.Id}";
             costSection = $@"
                     <div style='background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px; border-left: 4px solid #28a745;'>
                         <h3 style='margin-top: 0; color: #28a745;'>💰 Інформація про вартість</h3>
@@ -49,7 +50,13 @@ public static class EmailTemplateHelper
                             <li>Вартість робіт (трудомісткість операцій)</li>
                             <li>Загальна сума до сплати</li>
                         </ul>
-                        <p style='margin-top: 10px; margin-bottom: 0;'><strong>Будь ласка, зв'яжіться з нами для отримання фінального рахунку.</strong></p>
+                        <p style='margin-top: 10px;'><strong>Будь ласка, зв'яжіться з нами для отримання фінального рахунку.</strong></p>
+                        <div style='margin-top: 15px;'>
+                            <a href='{feedbackLink}' style='background-color:#007bff;color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px;display:inline-block;font-weight:600;'>
+                                ⭐ Залишити відгук про замовлення
+                            </a>
+                            <p style='margin-top:8px;color:#6c757d;font-size:12px;'>Або перейдіть за посиланням: <a href='{feedbackLink}'>{feedbackLink}</a></p>
+                        </div>
                     </div>";
         }
 

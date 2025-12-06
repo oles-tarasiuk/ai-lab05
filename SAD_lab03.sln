@@ -2,6 +2,10 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Services", "Services", "{2032D85D-2707-49C7-BF4E-7FCFE6F414A2}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FeedbackService", "FeedbackService\FeedbackService.csproj", "{8E9D6243-8E4B-4E9D-9EC1-2C9A3C9F0E10}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FeedbackService.Tests", "FeedbackService.Tests\FeedbackService.Tests.csproj", "{C31A0E7B-0B3A-4B49-B5AE-9A1ABBE55F1B}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WarehouseService", "WarehouseService\WarehouseService.csproj", "{EB8CB3B7-4D47-487E-93D0-DE4B47950552}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{FDAA2F77-7F6C-49EA-8D0A-D3C72E7B0091}"
@@ -19,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApiGateway", "ApiGateway\Ap
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityService", "IdentityService\IdentityService.csproj", "{3F69D88E-8B5D-4A52-970C-0221E7093B0A}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{5A9F7778-CD89-43A8-86F5-721F72877773}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,6 +36,8 @@ Global
 		{5B835E08-E947-4168-B342-8FC333BEC0B4} = {2032D85D-2707-49C7-BF4E-7FCFE6F414A2}
 		{E10885D3-A628-4A91-AF67-D520A30ECFB8} = {EFB31846-39B3-445E-86E1-70B2282AA275}
 		{3F69D88E-8B5D-4A52-970C-0221E7093B0A} = {2032D85D-2707-49C7-BF4E-7FCFE6F414A2}
+		{8E9D6243-8E4B-4E9D-9EC1-2C9A3C9F0E10} = {2032D85D-2707-49C7-BF4E-7FCFE6F414A2}
+		{C31A0E7B-0B3A-4B49-B5AE-9A1ABBE55F1B} = {5A9F7778-CD89-43A8-86F5-721F72877773}
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{EB8CB3B7-4D47-487E-93D0-DE4B47950552}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -52,5 +60,13 @@ Global
 		{3F69D88E-8B5D-4A52-970C-0221E7093B0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3F69D88E-8B5D-4A52-970C-0221E7093B0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3F69D88E-8B5D-4A52-970C-0221E7093B0A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8E9D6243-8E4B-4E9D-9EC1-2C9A3C9F0E10}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8E9D6243-8E4B-4E9D-9EC1-2C9A3C9F0E10}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8E9D6243-8E4B-4E9D-9EC1-2C9A3C9F0E10}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8E9D6243-8E4B-4E9D-9EC1-2C9A3C9F0E10}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C31A0E7B-0B3A-4B49-B5AE-9A1ABBE55F1B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C31A0E7B-0B3A-4B49-B5AE-9A1ABBE55F1B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C31A0E7B-0B3A-4B49-B5AE-9A1ABBE55F1B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C31A0E7B-0B3A-4B49-B5AE-9A1ABBE55F1B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
