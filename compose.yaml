@@ -42,6 +42,23 @@
       - identity-service
       - order-service
       - warehouse-service
+      - feedback-service
+  
+  feedback-service:
+    container_name: feedback-service
+    build:
+      context: .
+      dockerfile: FeedbackService/Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=postgres;Database=feedback_db;User Id=postgres;Password=password;
+      - OrderService__Url=http://order-service:8080
+    networks:
+      - sad_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      order-service:
+        condition: service_started
   
   warehouse-service:
     container_name: warehouse-service

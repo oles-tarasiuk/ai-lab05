@@ -37,6 +37,7 @@ public static class EmailTemplateHelper
             : $"{duration.Hours} год. {duration.Minutes} хв.";
 
         var costSection = "";
+        var feedbackSection = "";
         if (order.Status == OrderStatus.Completed)
         {
             costSection = $@"
@@ -51,6 +52,17 @@ public static class EmailTemplateHelper
                         </ul>
                         <p style='margin-top: 10px; margin-bottom: 0;'><strong>Будь ласка, зв'яжіться з нами для отримання фінального рахунку.</strong></p>
                     </div>";
+            
+            if (isCustomer)
+            {
+                var feedbackUrl = $"http://localhost:4200/feedback/{order.Id}";
+                feedbackSection = $@"
+                    <div style='background-color: #e7f3ff; padding: 20px; border-radius: 5px; margin-top: 20px; border-left: 4px solid #007bff; text-align: center;'>
+                        <h3 style='margin-top: 0; color: #007bff;'>⭐ Залиште відгук</h3>
+                        <p style='margin-bottom: 15px;'>Ми були б вдячні, якщо ви залишите відгук про якість обслуговування та оцінку роботи наших працівників.</p>
+                        <a href='{feedbackUrl}' style='display: inline-block; background-color: #007bff; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;'>Залишити відгук</a>
+                    </div>";
+            }
         }
 
         var content = isCustomer
@@ -117,6 +129,7 @@ public static class EmailTemplateHelper
                         </tr>
                     </table>
                     {costSection}
+                    {feedbackSection}
                 </div>
                 <div class='footer'>
                     <p><strong>Ваша Компанія</strong></p>

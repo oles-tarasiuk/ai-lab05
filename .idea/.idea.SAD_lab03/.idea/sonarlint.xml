@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="SonarLintProjectSettings">
+    <option name="fileExclusions">
+      <list>
+        <option value="FILE:OrderService/Migrations/20251124205036_Initial.cs" />
+        <option value="FILE:IdentityService/Migrations/20251124214540_Initial.cs" />
+        <option value="FILE:IdentityService/Migrations/20251124215420_New.cs" />
+        <option value="FILE:IdentityService/Migrations/20251124215752_FixModel.cs" />
+        <option value="FILE:OrderService/Migrations/20251125214939_Test.cs" />
+        <option value="FILE:FeedbackService/Migrations/20251206182707_Initial.cs" />
+      </list>
+    </option>
+  </component>
+</project>
