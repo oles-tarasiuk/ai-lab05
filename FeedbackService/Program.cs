@@ -19,6 +19,10 @@ builder.Services.AddHttpClient<IOrderServiceHttpClient, OrderServiceHttpClient>(
     var orderServiceUrl = builder.Configuration["OrderService:Url"] ?? "http://order-service:8080";
     client.BaseAddress = new Uri(orderServiceUrl);
     client.Timeout = TimeSpan.FromSeconds(30);
+})
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
 });
 
 builder.Services.AddScoped<IFeedbackService, FeedbackService.Services.FeedbackService>();

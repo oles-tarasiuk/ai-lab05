@@ -44,20 +44,25 @@ public class OrdersController(WorkOrderService workOrderService, OrderDbContext 
             }
 
             // Get user information from JWT claims
-            var (_, username, email, _) = GetUserInfo(orderDto.CustomerId);
+            var (_, username, email, _) = GetUserInfo(orderDto.CustomerId); // userId and role discarded as not needed
 
             var order = await workOrderService.CreateOrderAsync(orderDto, username, email, cancellationToken);
             return CreatedAtAction(nameof(GetOrders), new { id = order.Id }, order);
         }
-        catch (Exception ex) when (ex.Message.Contains("not found"))
+        catch (InvalidOperationException ex) when (ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
         {
-            logger.LogError(ex, "Order could not be created");
+            logger.LogError(ex, "Order could not be created: {Error}", ex.Message);
             return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            logger.LogError(ex, "Invalid argument when creating order: {Error}", ex.Message);
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Order could not be created");
-            return BadRequest(ex.Message);
+            logger.LogError(ex, "Unexpected error creating order");
+            return BadRequest("An error occurred while creating the order");
         }
     }
 
@@ -128,15 +133,20 @@ public class OrdersController(WorkOrderService workOrderService, OrderDbContext 
             
             return Ok(order);
         }
-        catch (Exception ex) when (ex.Message.Contains("not found"))
+        catch (InvalidOperationException ex) when (ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
         {
-            logger.LogError(ex, "Could not update order");
+            logger.LogError(ex, "Could not update order: {Error}", ex.Message);
             return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            logger.LogError(ex, "Invalid argument when updating order: {Error}", ex.Message);
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not update order");
-            return BadRequest(ex.Message);
+            logger.LogError(ex, "Unexpected error updating order");
+            return BadRequest("An error occurred while updating the order");
         }
     }
 

@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
+using FeedbackService.Constants;
 using FeedbackService.DTOs;
 
 namespace FeedbackService.Services;
@@ -17,8 +19,8 @@ public class OrderServiceHttpClient : IOrderServiceHttpClient
 
     public OrderServiceHttpClient(HttpClient httpClient, ILogger<OrderServiceHttpClient> logger)
     {
-        _httpClient = httpClient;
-        _logger = logger;
+        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     private HttpRequestMessage CreateRequest(HttpMethod method, string uri, string? authorizationHeader)
@@ -61,8 +63,7 @@ public class OrderServiceHttpClient : IOrderServiceHttpClient
                         ? statusProp.GetInt32() 
                         : 0;
                     
-                    // OrderStatus.Completed = 5
-                    if (status == 5)
+                    if (status == FeedbackConstants.OrderStatusCompleted)
                     {
                         var orderId = orderJson.GetProperty("id").GetInt32();
                         
@@ -70,27 +71,27 @@ public class OrderServiceHttpClient : IOrderServiceHttpClient
                         var workers = await GetWorkersForOrderAsync(orderId, authorizationHeader, cancellationToken);
                         
                         // Construct CompletedOrderDto from the orderJson we already have
-                        completedOrders.Add(new CompletedOrderDto
-                        {
-                            Id = orderId,
-                            Description = orderJson.TryGetProperty("description", out var descProp) ? descProp.GetString() ?? "" : "",
-                            StartDateUtc = orderJson.TryGetProperty("startDateUtc", out var startProp) 
-                                ? DateTime.Parse(startProp.GetString() ?? DateTime.UtcNow.ToString())
-                                : DateTime.UtcNow,
-                            EndDateUtc = orderJson.TryGetProperty("endDateUtc", out var endProp) 
-                                ? DateTime.Parse(endProp.GetString() ?? DateTime.UtcNow.ToString())
-                                : DateTime.UtcNow,
-                            Workers = workers
-                        });
+                        var completedOrder = BuildCompletedOrderDto(orderId, orderJson, workers);
+                        completedOrders.Add(completedOrder);
                     }
                 }
             }
 
             return completedOrders;
         }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "HTTP error getting completed orders for customer {CustomerId}", customerId);
+            return [];
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogError(ex, "JSON deserialization error getting completed orders for customer {CustomerId}", customerId);
+            return [];
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error getting completed orders for customer {CustomerId}", customerId);
+            _logger.LogError(ex, "Unexpected error getting completed orders for customer {CustomerId}", customerId);
             return [];
         }
     }
@@ -139,9 +140,17 @@ public class OrderServiceHttpClient : IOrderServiceHttpClient
                 _logger.LogWarning("Failed to get operations for order {OrderId}. Status: {Status}", orderId, operationsResponse.StatusCode);
             }
         }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "HTTP error getting workers for order {OrderId}", orderId);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "JSON deserialization error getting workers for order {OrderId}", orderId);
+        }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error getting workers for order {OrderId}", orderId);
+            _logger.LogWarning(ex, "Unexpected error getting workers for order {OrderId}", orderId);
         }
         
         return workers;
@@ -151,63 +160,95 @@ public class OrderServiceHttpClient : IOrderServiceHttpClient
     {
         try
         {
-            // Get all orders and find the one we need
-            var request = CreateRequest(HttpMethod.Get, "/api/orders", authorizationHeader);
-            var response = await _httpClient.SendAsync(request, cancellationToken);
-            
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("Failed to get orders. Status: {Status}", response.StatusCode);
-                return null;
-            }
-
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            var ordersJson = JsonSerializer.Deserialize<JsonElement>(json);
-            
-            if (ordersJson.ValueKind != JsonValueKind.Array)
-            {
-                return null;
-            }
-
-            // Find the specific order
-            JsonElement? orderJson = null;
-            foreach (var order in ordersJson.EnumerateArray())
-            {
-                if (order.TryGetProperty("id", out var idProp) && idProp.GetInt32() == orderId)
-                {
-                    orderJson = order;
-                    break;
-                }
-            }
-
+            var orderJson = await FindOrderByIdAsync(orderId, authorizationHeader, cancellationToken);
             if (!orderJson.HasValue)
             {
-                _logger.LogWarning("Order {OrderId} not found", orderId);
                 return null;
             }
 
-            // Get workers from operations
             var workers = await GetWorkersForOrderAsync(orderId, authorizationHeader, cancellationToken);
-            
-            var order1 = orderJson.Value;
-            return new CompletedOrderDto
-            {
-                Id = orderId,
-                Description = order1.TryGetProperty("description", out var descProp) ? descProp.GetString() ?? "" : "",
-                StartDateUtc = order1.TryGetProperty("startDateUtc", out var startProp) 
-                    ? DateTime.Parse(startProp.GetString() ?? DateTime.UtcNow.ToString())
-                    : DateTime.UtcNow,
-                EndDateUtc = order1.TryGetProperty("endDateUtc", out var endProp) 
-                    ? DateTime.Parse(endProp.GetString() ?? DateTime.UtcNow.ToString())
-                    : DateTime.UtcNow,
-                Workers = workers
-            };
+            return BuildCompletedOrderDto(orderId, orderJson.Value, workers);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "HTTP error getting order {OrderId} with workers", orderId);
+            return null;
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogError(ex, "JSON deserialization error getting order {OrderId} with workers", orderId);
+            return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error getting order {OrderId} with workers", orderId);
+            _logger.LogError(ex, "Unexpected error getting order {OrderId} with workers", orderId);
             return null;
         }
+    }
+
+    private async Task<JsonElement?> FindOrderByIdAsync(int orderId, string? authorizationHeader, CancellationToken cancellationToken)
+    {
+        var request = CreateRequest(HttpMethod.Get, "/api/orders", authorizationHeader);
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Failed to get orders. Status: {Status}", response.StatusCode);
+            return null;
+        }
+
+        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+        var ordersJson = JsonSerializer.Deserialize<JsonElement>(json);
+        
+        if (ordersJson.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        foreach (var order in ordersJson.EnumerateArray())
+        {
+            if (order.TryGetProperty("id", out var idProp) && idProp.GetInt32() == orderId)
+            {
+                return order;
+            }
+        }
+
+        _logger.LogWarning("Order {OrderId} not found", orderId);
+        return null;
+    }
+
+    private CompletedOrderDto BuildCompletedOrderDto(int orderId, JsonElement orderElement, List<WorkerInfoDto> workers)
+    {
+        var description = ExtractStringProperty(orderElement, "description") ?? string.Empty;
+        var startDate = ParseDateTime(orderElement, "startDateUtc");
+        var endDate = ParseDateTime(orderElement, "endDateUtc");
+
+        return new CompletedOrderDto
+        {
+            Id = orderId,
+            Description = description,
+            StartDateUtc = startDate,
+            EndDateUtc = endDate,
+            Workers = workers
+        };
+    }
+
+    private static string? ExtractStringProperty(JsonElement element, string propertyName)
+    {
+        return element.TryGetProperty(propertyName, out var prop) ? prop.GetString() : null;
+    }
+
+    private static DateTime ParseDateTime(JsonElement element, string propertyName)
+    {
+        var dateStr = ExtractStringProperty(element, propertyName);
+        if (string.IsNullOrEmpty(dateStr))
+        {
+            return DateTime.UtcNow;
+        }
+
+        return DateTime.TryParse(dateStr, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsedDate)
+            ? parsedDate
+            : DateTime.UtcNow;
     }
 }
 

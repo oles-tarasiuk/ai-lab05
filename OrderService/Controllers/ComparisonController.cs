@@ -13,7 +13,6 @@ public class ComparisonController(
     IWarehouseHttpClient warehouseHttpClient,
     ProcessingTracker processingTracker,
     ProcessingCompletionConsumer completionConsumer,
-    IConfiguration configuration,
     ILogger<ComparisonController> logger) : ControllerBase
 {
     /// <summary>
@@ -73,7 +72,11 @@ public class ComparisonController(
 
         try
         {
-            var httpClient = new HttpClient();
+            var handler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+            };
+            var httpClient = new HttpClient(handler);
             httpClient.BaseAddress = new Uri("http://warehouse-service:8080");
             httpClient.Timeout = TimeSpan.FromSeconds(30);
 
@@ -95,12 +98,13 @@ public class ComparisonController(
                 }
                 else
                 {
-                    throw new Exception("Unable to deserialize response body");
+                    throw new InvalidOperationException("Unable to deserialize response body");
                 }
             }
             else
             {
-                throw new Exception(response.ReasonPhrase);
+                var reasonPhrase = response.ReasonPhrase ?? "Unknown error";
+                throw new HttpRequestException($"HTTP request failed with status {response.StatusCode}: {reasonPhrase}");
             }
         }
         catch (Exception ex)
@@ -157,14 +161,13 @@ public class ComparisonController(
         if (info != null)
         {
             deliveryTime = (info.ReceivedAt - startedAt)!.Value.TotalMilliseconds;
-            logger.LogInformation("[Comparison] RabbitMQ processing completed in {ProcessingMs}ms", deliveryTime);
         }
 
         // Cleanup
         processingTracker.RemoveProcessingInfo(testEvent.OrderId);
 
-        logger.LogInformation("[Comparison] RabbitMQ total time: delivery: {DeliveryMs}ms",
-            deliveryTime);
+        logger.LogInformation("[Comparison] RabbitMQ completed. Processing: {ProcessingMs}ms, Total: {DeliveryMs}ms", 
+            deliveryTime, deliveryTime);
 
         return new TestResult
         (

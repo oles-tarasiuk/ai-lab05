@@ -55,7 +55,10 @@ public class WorkOrderService(
             .Include(o => o.Operations)
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
 
-        if (order is null) throw new Exception("Order not found");
+        if (order is null)
+        {
+            throw new InvalidOperationException($"Order with ID {orderId} not found.");
+        }
 
         order.Status = orderStatus;
         await context.SaveChangesAsync(cancellationToken);

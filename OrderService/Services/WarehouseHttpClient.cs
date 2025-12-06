@@ -17,15 +17,13 @@ public class WarehouseHttpClient : IWarehouseHttpClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<WarehouseHttpClient> _logger;
-    private readonly string _warehouseUrl;
 
     public WarehouseHttpClient(
         HttpClient httpClient,
         ILogger<WarehouseHttpClient> logger)
     {
-        _httpClient = httpClient;
-        _warehouseUrl = httpClient.BaseAddress?.ToString() ?? "http://warehouse-service:8080";
-        _logger = logger;
+        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<bool> NotifyOrderCompletedAsync(OrderCompletedEvent orderEvent, CancellationToken cancellationToken = default)
@@ -50,26 +48,40 @@ public class WarehouseHttpClient : IWarehouseHttpClient
                 try
                 {
                     var responseObj = JsonSerializer.Deserialize<JsonElement>(responseBody);
-                    if (responseObj.TryGetProperty("ProcessingDurationMs", out var processingTime))
+                    if (responseObj.TryGetProperty("ProcessingDurationMs", out _))
                     {
                         return true; // Processing time will be extracted by caller
                     }
                 }
-                catch { }
+                catch (JsonException ex)
+                {
+                    _logger.LogDebug(ex, "Could not parse processing time from response for Order {OrderId}", orderEvent.OrderId);
+                }
                 
                 return true;
             }
             else
             {
-                var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
                 _logger.LogWarning("[REST API] Failed for Order {OrderId}. Status: {Status}", orderEvent.OrderId, response.StatusCode);
                 return false;
             }
         }
+        catch (HttpRequestException ex)
+        {
+            var duration = (DateTime.UtcNow - startTime).TotalMilliseconds;
+            _logger.LogError(ex, "[REST API] HTTP error for Order {OrderId} after {Duration}ms", orderEvent.OrderId, duration);
+            return false;
+        }
+        catch (TaskCanceledException ex)
+        {
+            var duration = (DateTime.UtcNow - startTime).TotalMilliseconds;
+            _logger.LogWarning(ex, "[REST API] Request timeout for Order {OrderId} after {Duration}ms", orderEvent.OrderId, duration);
+            return false;
+        }
         catch (Exception ex)
         {
             var duration = (DateTime.UtcNow - startTime).TotalMilliseconds;
-            _logger.LogError(ex, "[REST API] Error for Order {OrderId} after {Duration}ms", orderEvent.OrderId, duration);
+            _logger.LogError(ex, "[REST API] Unexpected error for Order {OrderId} after {Duration}ms", orderEvent.OrderId, duration);
             return false;
         }
     }
@@ -81,9 +93,19 @@ public class WarehouseHttpClient : IWarehouseHttpClient
             var response = await _httpClient.GetAsync($"/api/details/internal/{detailId}", cancellationToken);
             return response.IsSuccessStatusCode;
         }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "HTTP error checking if detail {DetailId} exists", detailId);
+            return false;
+        }
+        catch (TaskCanceledException ex)
+        {
+            _logger.LogWarning(ex, "Request timeout checking if detail {DetailId} exists", detailId);
+            return false;
+        }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error checking if detail {DetailId} exists", detailId);
+            _logger.LogWarning(ex, "Unexpected error checking if detail {DetailId} exists", detailId);
             return false;
         }
     }

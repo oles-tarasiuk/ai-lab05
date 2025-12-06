@@ -24,20 +24,18 @@ public class DetailsController(WarehouseDbContext context) : BaseController
     [Authorize(Roles = "Admin,Worker")]
     public async Task<ActionResult<Detail>> GetPart(int id)
     {
-        var part = await context.Details.FindAsync(id);
-
-        if (part == null)
-        {
-            return NotFound(new { Message = $"Part with ID {id} not found" });
-        }
-
-        return Ok(part);
+        return await GetPartCore(id);
     }
 
     // Internal endpoint for service-to-service calls (no auth required)
     [HttpGet("internal/{id}")]
     [AllowAnonymous]
     public async Task<ActionResult<Detail>> GetPartInternal(int id)
+    {
+        return await GetPartCore(id);
+    }
+
+    private async Task<ActionResult<Detail>> GetPartCore(int id)
     {
         var part = await context.Details.FindAsync(id);
 

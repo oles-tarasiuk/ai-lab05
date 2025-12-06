@@ -17,12 +17,10 @@ public interface IFeedbackService
 public class FeedbackService : IFeedbackService
 {
     private readonly FeedbackDbContext _context;
-    private readonly ILogger<FeedbackService> _logger;
 
-    public FeedbackService(FeedbackDbContext context, ILogger<FeedbackService> logger)
+    public FeedbackService(FeedbackDbContext context)
     {
         _context = context;
-        _logger = logger;
     }
 
     public async Task<FeedbackDto> CreateFeedbackAsync(int customerId, CreateFeedbackDto dto, CancellationToken cancellationToken = default)

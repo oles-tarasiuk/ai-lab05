@@ -52,7 +52,7 @@ public class OrdersController(WarehouseDbContext context, ILogger<OrdersControll
         catch (Exception ex)
         {
             logger.LogError(ex, "[REST API] Error processing Order {OrderId}", orderEvent.OrderId);
-            return StatusCode(500, new { Message = "Error processing order completion", Error = ex.Message });
+            return StatusCode(500, new { Message = "Error processing order completion" });
         }
     }
 }

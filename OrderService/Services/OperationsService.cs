@@ -24,11 +24,14 @@ public class OperationsService
         var detailExists = await _warehouseClient.DetailExistsAsync(dto.DetailId, cancellationToken);
         if (!detailExists)
         {
-            throw new Exception($"Detail (DetailId: {dto.DetailId}) is not found in warehouse or service is unavailable.");
+            throw new ArgumentException($"Detail (DetailId: {dto.DetailId}) is not found in warehouse or service is unavailable.", nameof(dto));
         }
 
         var order = await _context.Orders.FindAsync(new object[] { dto.OrderId }, cancellationToken);
-        if (order == null) throw new Exception("Order not found");
+        if (order == null)
+        {
+            throw new InvalidOperationException($"Order with ID {dto.OrderId} not found.");
+        }
 
         // Ensure the employee user exists in OrderService's Users table
         var employee = await _context.Users.FindAsync(new object[] { dto.EmployeeId }, cancellationToken);

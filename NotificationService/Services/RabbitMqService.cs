@@ -107,7 +107,10 @@ public class RabbitMqBackgroundService(
             var json = Encoding.UTF8.GetString(ea.Body.ToArray());
             
             var order = JsonSerializer.Deserialize<Order>(json);
-            if (order == null) throw new Exception("Invalid Order message");
+            if (order == null)
+            {
+                throw new InvalidOperationException("Invalid Order message: deserialization returned null");
+            }
 
             var isCustomer = ea.RoutingKey.Contains(".customer.");
             var toEmail = order.Customer?.Email; 
@@ -142,7 +145,10 @@ public class RabbitMqBackgroundService(
         {
             var json = Encoding.UTF8.GetString(ea.Body.ToArray());
             var operation = JsonSerializer.Deserialize<Operation>(json);
-            if (operation == null) throw new Exception("Invalid Operation message");
+            if (operation == null)
+            {
+                throw new InvalidOperationException("Invalid Operation message: deserialization returned null");
+            }
 
             var toEmail = operation.Employee?.Email;
             

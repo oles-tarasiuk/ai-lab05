@@ -29,7 +29,7 @@ public class EmailService(IOptions<EmailSettings> settings, ILogger<EmailService
         {
             foreach (var file in request.Attachments.Where(File.Exists))
             {
-                builder.Attachments.Add(file);
+                await builder.Attachments.AddAsync(file);
             }
         }
 

@@ -20,7 +20,7 @@ public static class ExceptionHandlingExtensions
             InvalidOperationException opEx when opEx.Message.Contains("not found", StringComparison.OrdinalIgnoreCase) 
                 => controller.NotFound(opEx.Message),
             UnauthorizedAccessException => controller.Forbid(),
-            _ => controller.StatusCode(500, new { Message = "An error occurred while processing your request", Error = ex.Message })
+            _ => controller.StatusCode(500, new { Message = "An error occurred while processing your request" })
         };
     }
 
@@ -37,7 +37,7 @@ public static class ExceptionHandlingExtensions
             InvalidOperationException opEx when opEx.Message.Contains("not found", StringComparison.OrdinalIgnoreCase) 
                 => controller.NotFound(opEx.Message),
             UnauthorizedAccessException => controller.Forbid(),
-            _ => controller.StatusCode(500, new { Message = userFriendlyMessage, Error = ex.Message })
+            _ => controller.StatusCode(500, new { Message = userFriendlyMessage })
         };
     }
 }

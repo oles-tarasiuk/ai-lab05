@@ -41,15 +41,20 @@ public class OperationsController(OperationsService operationsService, ILogger<O
             var result = await operationsService.AddOperationAsync(operationDto, username, email, cancellationToken);
             return Ok(result);
         }
-        catch (Exception ex) when (ex.Message.Contains("not found"))
+        catch (InvalidOperationException ex) when (ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
         {
-            logger.LogError(ex, ex.Message);
+            logger.LogError(ex, "Operation could not be created: {Error}", ex.Message);
             return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            logger.LogError(ex, "Invalid argument when creating operation: {Error}", ex.Message);
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, ex.Message);
-            return BadRequest(ex.Message);
+            logger.LogError(ex, "Unexpected error creating operation");
+            return BadRequest("An error occurred while creating the operation");
         }
     }
 }

@@ -29,7 +29,7 @@ public class FeedbacksController : BaseController
     [HttpGet("completed-orders")]
     [Authorize(Roles = "Customer")]
     [ProducesResponseType(typeof(List<CompletedOrderDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetCompletedOrders(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCompletedOrders([FromHeader(Name = "Authorization")] string? authorizationHeader, CancellationToken cancellationToken)
     {
         if (ValidateUserId(out var customerId) is { } unauthorizedResult)
         {
@@ -38,8 +38,7 @@ public class FeedbacksController : BaseController
 
         try
         {
-            var authHeader = Request.Headers["Authorization"].ToString();
-            var orders = await _orderServiceHttpClient.GetCompletedOrdersByCustomerIdAsync(customerId, authHeader, cancellationToken);
+            var orders = await _orderServiceHttpClient.GetCompletedOrdersByCustomerIdAsync(customerId, authorizationHeader, cancellationToken);
             
             // Check which orders already have feedback
             foreach (var order in orders)
@@ -61,7 +60,7 @@ public class FeedbacksController : BaseController
     [ProducesResponseType(typeof(FeedbackDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> CreateFeedback([FromBody] CreateFeedbackDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateFeedback([FromBody] CreateFeedbackDto dto, [FromHeader(Name = "Authorization")] string? authorizationHeader, CancellationToken cancellationToken)
     {
         if (ValidateUserId(out var customerId) is { } unauthorizedResult)
         {
@@ -75,10 +74,8 @@ public class FeedbacksController : BaseController
 
         try
         {
-            var authHeader = Request.Headers["Authorization"].ToString();
-            
             // Validate that the order exists and is completed
-            var order = await _orderServiceHttpClient.GetOrderWithWorkersAsync(dto.OrderId, authHeader, cancellationToken);
+            var order = await _orderServiceHttpClient.GetOrderWithWorkersAsync(dto.OrderId, authorizationHeader, cancellationToken);
             if (order == null)
             {
                 return NotFound($"Order {dto.OrderId} not found");

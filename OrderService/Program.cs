@@ -19,6 +19,10 @@ builder.Services.AddHttpClient<IWarehouseHttpClient, WarehouseHttpClient>(client
     var warehouseUrl = builder.Configuration["WarehouseUrl"] ?? "http://warehouse-service:8080";
     client.BaseAddress = new Uri(warehouseUrl);
     client.Timeout = TimeSpan.FromSeconds(30);
+})
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
 });
 
 builder.Services.AddHttpClient();

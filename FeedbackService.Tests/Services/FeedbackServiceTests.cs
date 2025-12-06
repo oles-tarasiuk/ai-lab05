@@ -20,7 +20,7 @@ public class FeedbackServiceTests : IDisposable
     {
         _context = TestHelpers.CreateInMemoryDbContext();
         _loggerMock = new Mock<ILogger<FeedbackService.Services.FeedbackService>>();
-        _feedbackService = new FeedbackService.Services.FeedbackService(_context, _loggerMock.Object);
+        _feedbackService = new FeedbackService.Services.FeedbackService(_context);
     }
 
     [Fact]
@@ -277,7 +277,16 @@ public class FeedbackServiceTests : IDisposable
 
     public void Dispose()
     {
-        _context.Dispose();
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _context?.Dispose();
+        }
     }
 }
 

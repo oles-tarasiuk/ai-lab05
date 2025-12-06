@@ -86,7 +86,7 @@ public class FeedbacksControllerTests : IDisposable
             .ReturnsAsync(false);
 
         // Act
-        var result = await _controller.GetCompletedOrders(CancellationToken.None);
+        var result = await _controller.GetCompletedOrders(null, CancellationToken.None);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
@@ -112,7 +112,7 @@ public class FeedbacksControllerTests : IDisposable
         };
 
         // Act
-        var result = await _controller.GetCompletedOrders(CancellationToken.None);
+        var result = await _controller.GetCompletedOrders(null, CancellationToken.None);
 
         // Assert
         Assert.IsType<UnauthorizedObjectResult>(result);
@@ -167,7 +167,7 @@ public class FeedbacksControllerTests : IDisposable
             .ReturnsAsync(feedbackDto);
 
         // Act
-        var result = await _controller.CreateFeedback(dto, CancellationToken.None);
+        var result = await _controller.CreateFeedback(dto, null, CancellationToken.None);
 
         // Assert
         var createdResult = Assert.IsType<CreatedAtActionResult>(result);
@@ -191,7 +191,7 @@ public class FeedbacksControllerTests : IDisposable
             .ReturnsAsync((CompletedOrderDto?)null);
 
         // Act
-        var result = await _controller.CreateFeedback(dto, CancellationToken.None);
+        var result = await _controller.CreateFeedback(dto, null, CancellationToken.None);
 
         // Assert
         Assert.IsType<NotFoundObjectResult>(result);
@@ -219,7 +219,7 @@ public class FeedbacksControllerTests : IDisposable
             .ReturnsAsync(order);
 
         // Act
-        var result = await _controller.CreateFeedback(dto, CancellationToken.None);
+        var result = await _controller.CreateFeedback(dto, null, CancellationToken.None);
 
         // Assert
         Assert.IsType<BadRequestObjectResult>(result);
@@ -251,7 +251,7 @@ public class FeedbacksControllerTests : IDisposable
             .ThrowsAsync(new InvalidOperationException("Feedback already exists for this order"));
 
         // Act
-        var result = await _controller.CreateFeedback(dto, CancellationToken.None);
+        var result = await _controller.CreateFeedback(dto, null, CancellationToken.None);
 
         // Assert
         Assert.IsType<ConflictObjectResult>(result);
@@ -304,7 +304,16 @@ public class FeedbacksControllerTests : IDisposable
 
     public void Dispose()
     {
-        _context.Dispose();
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _context?.Dispose();
+        }
     }
 }
 
