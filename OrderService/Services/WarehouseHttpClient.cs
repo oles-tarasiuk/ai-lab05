@@ -7,6 +7,7 @@ namespace OrderService.Services;
 public interface IWarehouseHttpClient
 {
     Task<bool> NotifyOrderCompletedAsync(OrderCompletedEvent orderEvent, CancellationToken cancellationToken = default);
+    Task<bool> DetailExistsAsync(int detailId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -19,14 +20,11 @@ public class WarehouseHttpClient : IWarehouseHttpClient
     private readonly string _warehouseUrl;
 
     public WarehouseHttpClient(
-        IHttpClientFactory httpClientFactory,
-        IConfiguration configuration,
+        HttpClient httpClient,
         ILogger<WarehouseHttpClient> logger)
     {
-        _httpClient = httpClientFactory.CreateClient();
-        _warehouseUrl = configuration["WarehouseUrl"] ?? "http://warehouse-service:8080";
-        _httpClient.BaseAddress = new Uri(_warehouseUrl);
-        _httpClient.Timeout = TimeSpan.FromSeconds(30);
+        _httpClient = httpClient;
+        _warehouseUrl = httpClient.BaseAddress?.ToString() ?? "http://warehouse-service:8080";
         _logger = logger;
     }
 
@@ -72,6 +70,20 @@ public class WarehouseHttpClient : IWarehouseHttpClient
         {
             var duration = (DateTime.UtcNow - startTime).TotalMilliseconds;
             _logger.LogError(ex, "[REST API] Error for Order {OrderId} after {Duration}ms", orderEvent.OrderId, duration);
+            return false;
+        }
+    }
+
+    public async Task<bool> DetailExistsAsync(int detailId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync($"/api/details/internal/{detailId}", cancellationToken);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error checking if detail {DetailId} exists", detailId);
             return false;
         }
     }

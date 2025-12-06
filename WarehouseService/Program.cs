@@ -2,8 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using WarehouseService.Database;
 using WarehouseService.Extensions;
 using WarehouseService.Services;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,39 +16,12 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddHostedService<OrderCompletedConsumer>();
 
-builder.Services.AddOpenTelemetry()
-    .ConfigureResource(resource => resource
-        .AddService(serviceName: "warehouse-service", serviceVersion: "1.0.0"))
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation(options =>
-        {
-            options.RecordException = true;
-        })
-        .AddHttpClientInstrumentation(options =>
-        {
-            options.RecordException = true;
-        })
-        .AddEntityFrameworkCoreInstrumentation(options =>
-        {
-            options.SetDbStatementForText = true;
-            options.EnrichWithIDbCommand = (activity, command) =>
-            {
-                activity.SetTag("db.command.text", command.CommandText);
-            };
-        })
-        .AddSource("SAD.Messaging")
-        .AddOtlpExporter(options =>
-        {
-            options.Endpoint = new Uri("http://jaeger:4317");
-        }));
+builder.Services.AddServiceTelemetry("warehouse-service", additionalSource: "SAD.Messaging");
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
-{
-    var context = scope.ServiceProvider.GetRequiredService<WarehouseDbContext>();
-    context.Database.Migrate();
-}
+// Ensure database is migrated
+await app.Services.EnsureDatabaseMigratedAsync<WarehouseDbContext>();
 
 if (app.Environment.IsDevelopment())
 {

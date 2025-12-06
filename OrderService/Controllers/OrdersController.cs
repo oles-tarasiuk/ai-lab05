@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OrderService.Database;
 using OrderService.DTOs;
+using OrderService.Extensions;
 using OrderService.Mappers;
 using OrderService.Services;
 
@@ -12,7 +13,7 @@ namespace OrderService.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class OrdersController(WorkOrderService workOrderService, OrderDbContext context, ILogger<OrdersController> logger) : ControllerBase
+public class OrdersController(WorkOrderService workOrderService, OrderDbContext context, ILogger<OrdersController> logger) : BaseController
 {
     [HttpPost]
     [Authorize(Roles = "Customer,Admin")]
@@ -23,24 +24,27 @@ public class OrdersController(WorkOrderService workOrderService, OrderDbContext 
         [FromBody] CreateOrderDto orderDto,
         CancellationToken cancellationToken)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
         try
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (userIdClaim == null || !int.TryParse(userIdClaim, out var userId))
+            if (ValidateUserId(out var userId) is { } unauthorizedResult)
             {
-                return Unauthorized("Invalid user token");
+                return unauthorizedResult;
             }
 
             // Customers can only create orders for themselves
-            var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
+            var userRole = GetUserRole();
             if (userRole == "Customer" && orderDto.CustomerId != userId)
             {
                 return Forbid("Customers can only create orders for themselves");
             }
 
             // Get user information from JWT claims
-            var username = User.FindFirst(ClaimTypes.Name)?.Value ?? $"User {orderDto.CustomerId}";
-            var email = User.FindFirst(ClaimTypes.Email)?.Value ?? $"user{orderDto.CustomerId}@example.com";
+            var (_, username, email, _) = GetUserInfo(orderDto.CustomerId);
 
             var order = await workOrderService.CreateOrderAsync(orderDto, username, email, cancellationToken);
             return CreatedAtAction(nameof(GetOrders), new { id = order.Id }, order);
@@ -61,13 +65,12 @@ public class OrdersController(WorkOrderService workOrderService, OrderDbContext 
     [ProducesResponseType(typeof(List<OrderDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOrders([FromQuery] bool forOperations = false, CancellationToken cancellationToken = default)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (userIdClaim == null || !int.TryParse(userIdClaim, out var userId))
+        if (ValidateUserId(out var userId) is { } unauthorizedResult)
         {
-            return Unauthorized("Invalid user token");
+            return unauthorizedResult;
         }
 
-        var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
+        var userRole = GetUserRole();
 
         // If forOperations is true and user is Worker, return all orders (for creating operations)
         if (forOperations && userRole == "Worker")
@@ -99,13 +102,12 @@ public class OrdersController(WorkOrderService workOrderService, OrderDbContext 
     {
         try
         {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (userIdClaim == null || !int.TryParse(userIdClaim, out var userId))
+            if (ValidateUserId(out var userId) is { } unauthorizedResult)
             {
-                return Unauthorized("Invalid user token");
+                return unauthorizedResult;
             }
 
-            var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
+            var userRole = GetUserRole();
             
             // Workers can only update orders they've worked on
             if (userRole == "Worker")
@@ -143,13 +145,12 @@ public class OrdersController(WorkOrderService workOrderService, OrderDbContext 
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetOrderOperations(int orderId, CancellationToken cancellationToken)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (userIdClaim == null || !int.TryParse(userIdClaim, out var userId))
+        if (ValidateUserId(out var userId) is { } unauthorizedResult)
         {
-            return Unauthorized("Invalid user token");
+            return unauthorizedResult;
         }
 
-        var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
+        var userRole = GetUserRole();
 
         // Check if user has access to this order
         var order = await context.Orders

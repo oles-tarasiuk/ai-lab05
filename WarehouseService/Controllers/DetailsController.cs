@@ -2,14 +2,16 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WarehouseService.Database;
+using WarehouseService.DTOs;
 using WarehouseService.Entities;
+using WarehouseService.Extensions;
 
 namespace WarehouseService.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class DetailsController(WarehouseDbContext context) : ControllerBase
+public class DetailsController(WarehouseDbContext context) : BaseController
 {
     [HttpGet]
     [Authorize(Roles = "Admin,Worker")]
@@ -49,8 +51,20 @@ public class DetailsController(WarehouseDbContext context) : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<Detail>> CreatePart(Detail part)
+    public async Task<ActionResult<Detail>> CreatePart([FromBody] CreateDetailDto dto)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var part = new Detail
+        {
+            Name = dto.Name,
+            Price = dto.Price,
+            Quantity = dto.Quantity
+        };
+
         context.Details.Add(part);
         await context.SaveChangesAsync();
 

@@ -8,24 +8,21 @@ namespace OrderService.Services;
 public class OperationsService
 {
     private readonly OrderDbContext _context;
-    private readonly HttpClient _warehouseClient;
+    private readonly IWarehouseHttpClient _warehouseClient;
     private readonly IRabbitMqProducer _producer;
 
-    public OperationsService(OrderDbContext context, IRabbitMqProducer producer, IHttpClientFactory httpClientFactory, IConfiguration config)
+    public OperationsService(OrderDbContext context, IRabbitMqProducer producer, IWarehouseHttpClient warehouseClient)
     {
         _context = context;
-        _warehouseClient = httpClientFactory.CreateClient();
-        var warehouseUrl = config["WarehouseUrl"] ?? "http://warehouse-service:8080";
-        _warehouseClient.BaseAddress = new Uri(warehouseUrl);
+        _warehouseClient = warehouseClient;
         _producer = producer;
     }
 
     public async Task<OperationDto> AddOperationAsync(CreateOperationDto dto, string username, string email, CancellationToken cancellationToken)
     {
-        // Use internal endpoint for service-to-service calls (no auth required)
-        var response = await _warehouseClient.GetAsync($"/api/details/internal/{dto.DetailId}", cancellationToken);
-        
-        if (!response.IsSuccessStatusCode)
+        // Check if detail exists in warehouse
+        var detailExists = await _warehouseClient.DetailExistsAsync(dto.DetailId, cancellationToken);
+        if (!detailExists)
         {
             throw new Exception($"Detail (DetailId: {dto.DetailId}) is not found in warehouse or service is unavailable.");
         }

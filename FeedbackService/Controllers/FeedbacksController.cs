@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FeedbackService.DTOs;
+using FeedbackService.Extensions;
 using FeedbackService.Services;
 
 namespace FeedbackService.Controllers;
@@ -9,7 +10,7 @@ namespace FeedbackService.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class FeedbacksController : ControllerBase
+public class FeedbacksController : BaseController
 {
     private readonly IFeedbackService _feedbackService;
     private readonly IOrderServiceHttpClient _orderServiceHttpClient;
@@ -30,10 +31,9 @@ public class FeedbacksController : ControllerBase
     [ProducesResponseType(typeof(List<CompletedOrderDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCompletedOrders(CancellationToken cancellationToken)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (userIdClaim == null || !int.TryParse(userIdClaim, out var customerId))
+        if (ValidateUserId(out var customerId) is { } unauthorizedResult)
         {
-            return Unauthorized("Invalid user token");
+            return unauthorizedResult;
         }
 
         try
@@ -63,10 +63,14 @@ public class FeedbacksController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateFeedback([FromBody] CreateFeedbackDto dto, CancellationToken cancellationToken)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (userIdClaim == null || !int.TryParse(userIdClaim, out var customerId))
+        if (ValidateUserId(out var customerId) is { } unauthorizedResult)
         {
-            return Unauthorized("Invalid user token");
+            return unauthorizedResult;
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
         }
 
         try
@@ -80,33 +84,12 @@ public class FeedbacksController : ControllerBase
                 return NotFound($"Order {dto.OrderId} not found");
             }
 
-            // Validate rating
-            if (dto.Rating < 1 || dto.Rating > 5)
-            {
-                return BadRequest("Rating must be between 1 and 5");
-            }
-
-            // Validate worker ratings
-            if (dto.WorkerRatings.Any(wr => wr.Rating < 1 || wr.Rating > 5))
-            {
-                return BadRequest("Worker ratings must be between 1 and 5");
-            }
-
             var feedback = await _feedbackService.CreateFeedbackAsync(customerId, dto, cancellationToken);
             return CreatedAtAction(nameof(GetFeedbackForOrder), new { orderId = dto.OrderId }, feedback);
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("already exists"))
-        {
-            return Conflict(ex.Message);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error creating feedback for order {OrderId}", dto.OrderId);
-            return StatusCode(500, "Error creating feedback");
+            return this.HandleException(ex, _logger, $"creating feedback for order {dto.OrderId}");
         }
     }
 
@@ -116,10 +99,9 @@ public class FeedbacksController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetFeedbackForOrder(int orderId, CancellationToken cancellationToken)
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (userIdClaim == null || !int.TryParse(userIdClaim, out var customerId))
+        if (ValidateUserId(out var customerId) is { } unauthorizedResult)
         {
-            return Unauthorized("Invalid user token");
+            return unauthorizedResult;
         }
 
         var feedback = await _feedbackService.GetFeedbackByOrderIdAsync(orderId, customerId, cancellationToken);

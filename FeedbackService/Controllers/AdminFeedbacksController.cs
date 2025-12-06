@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FeedbackService.DTOs;
+using FeedbackService.Extensions;
 using FeedbackService.Services;
 
 namespace FeedbackService.Controllers;
@@ -8,7 +9,7 @@ namespace FeedbackService.Controllers;
 [ApiController]
 [Route("api/admin/feedbacks")]
 [Authorize(Roles = "Admin")]
-public class AdminFeedbacksController : ControllerBase
+public class AdminFeedbacksController : BaseController
 {
     private readonly IFeedbackService _feedbackService;
     private readonly ILogger<AdminFeedbacksController> _logger;
