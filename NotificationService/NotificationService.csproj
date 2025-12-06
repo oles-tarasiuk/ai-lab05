@@ -17,10 +17,4 @@
         <PackageReference Include="RabbitMQ.Client" Version="6.8.1" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Content Include="..\.dockerignore">
-        <Link>.dockerignore</Link>
-      </Content>
-    </ItemGroup>
-
 </Project>

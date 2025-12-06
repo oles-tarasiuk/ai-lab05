@@ -50,8 +50,6 @@
       dockerfile: WarehouseService/Dockerfile
     environment:
       - ConnectionStrings__DefaultConnection=Server=postgres;Database=warehouse_db;User Id=postgres;Password=password;
-    ports:
-      - "5101:8080"
     networks:
       - sad_network
     depends_on:
@@ -68,8 +66,6 @@
     environment:
       - ConnectionStrings__DefaultConnection=Server=postgres;Database=orders_db;User Id=postgres;Password=password;
       - WarehouseUrl=http://warehouse-service:8080
-    ports:
-      - "5102:8080"
     networks:
       - sad_network
     depends_on:
@@ -83,8 +79,6 @@
     build:
       context: .
       dockerfile: NotificationService/Dockerfile
-    ports:
-      - "5103:8080"
     networks:
       - sad_network
     depends_on:
